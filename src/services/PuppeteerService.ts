@@ -32,6 +32,12 @@ export interface UnitizerRotulos {
   category: string;
 }
 
+type ResultFInalType = {
+  status: "SUCCESS" | "FAIL";
+  label: string;
+  message: string;
+};
+
 class PuppeteerService {
   private browser: Browser | null = null;
   private isLogged = false;
@@ -599,7 +605,10 @@ class PuppeteerService {
             }
           }
         } else {
-          oppened.error.push({unitilizer: 'NOT_AVALIABLE', message: 'Nenhum unitizador disponível.'})
+          oppened.error.push({
+            unitilizer: "NOT_AVALIABLE",
+            message: "Nenhum unitizador disponível.",
+          });
         }
       }
 
@@ -614,37 +623,93 @@ class PuppeteerService {
     if (!this.isLogged) await this.connectAndLogin();
 
     try {
+      const formData = new FormData();
 
-      const formData = new FormData()
+      formData.append("acao", "obterObjetosPostados");
+      formData.append("dataInicial", initialDate);
+      formData.append("horaInicial", "00:00:00");
+      formData.append("horaFinal", "23:59:59");
 
-      formData.append('acao', 'obterObjetosPostados')
-      formData.append('dataInicial', initialDate)
-      formData.append('horaInicial', '00:00:00')
-      formData.append('horaFinal', '23:59:59')
-
-      const url = 'https://sroweb.correios.com.br/app/expedicao/expedicaolote/expedicaolotecontroller.php'
+      const url =
+        "https://sroweb.correios.com.br/app/expedicao/expedicaolote/expedicaolotecontroller.php";
 
       const response = await fetch(url, {
         method: "POST",
         headers: {
-          Cookie: this.session_cookie
+          Cookie: this.session_cookie,
         },
-        body: formData
-      })
+        body: formData,
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.mensagem)
+        throw new Error(data.mensagem);
       }
 
       if (data.erro) {
-        throw new Error(data.mensagem)
+        throw new Error(data.mensagem);
       }
 
-      return data?.retorno
+      return data?.retorno;
     } catch (error) {
       console.error(`[GET_PENDING_ERROR]\n Falha ao buscar dados "${error}"`);
+    }
+  }
+
+  async linkObject(label: string) {
+    if (!this.isLogged) await this.connectAndLogin();
+
+    const timestamp = Date.now();
+
+    const params = new URLSearchParams();
+    params.append("acao", "estacao-ultimo-status-objeto-unidade-v2");
+    params.append("dados[codSroOrig]", "04007971");
+    params.append("dados[objeto]", label);
+    params.append("dados[resultado]", "T");
+    params.append("_", `${timestamp}`);
+
+    try {
+      const url = `https://sroweb.correios.com.br/app/expedicao/expedicaoagencia/controller.php?${params.toString()}`;
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          Cookie: this.session_cookie,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `Não foi possível concluir a requisição. Status: ${response.status}`,
+        );
+      }
+
+      const rawData = await response.text();
+
+      if (!rawData || rawData.trim() === "") {
+        throw new Error("A API retornou uma resposta completamente vazia.");
+      }
+
+      const data = JSON.parse(rawData);
+
+      if (data.conteudo?.expedicoes && data.conteudo.expedicoes.length > 0) {
+        const exp = data.conteudo.expedicoes[0];
+
+        const result: ResultFInalType = {
+          status: "FAIL",
+          label: exp.item ?? "",
+          message: `Objeto já vinculado ao unitizador "${exp.unitizador}" na "posição ${exp.direcao} (${exp.posicao})"`,
+        };
+
+
+        return result;
+      }
+
+      return data;
+    } catch (e) {
+      console.log(
+        `[LINK_OBJECT] - Não foi possível víncular o objeto a mala: ${e.message}`,
+      );
     }
   }
 }

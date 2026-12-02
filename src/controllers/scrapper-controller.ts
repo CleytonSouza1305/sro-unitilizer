@@ -191,6 +191,32 @@ const getPendingReq: RequestHandler = async (req, res, next) => {
   }
 };
 
+const linkObjectReq: RequestHandler = async (req, res, next) => {
+  try {
+    const { label } = req.params;
+    if (typeof label !== "string") {
+      throw new HttpError(
+        "INVALID_LABEL_FORMAT",
+        400,
+        `Formato inválido ou faltando para formato de etiqueta.`,
+      );
+    }
+
+    const data = await puppeteerService.linkObject(label.toUpperCase());
+
+    if (!data || data === "" || (Array.isArray(data) && data.length === 0)) {
+      throw new HttpError(
+        "NO_RESPONSE",
+        400,
+        "Response vazia devolvida pela API",
+      );
+    }
+    res.json(data);
+  } catch (e) {
+    next(e);
+  }
+};
+
 export {
   getUnitilizer,
   closeUnitilizer,
@@ -198,4 +224,5 @@ export {
   getAvaliableUnit,
   dowloadUnitReq,
   getPendingReq,
+  linkObjectReq,
 };
