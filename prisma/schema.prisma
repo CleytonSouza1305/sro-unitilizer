@@ -27,6 +27,8 @@ model User {
 
   unitilizer_closeds Unitilizer[]
 
+  direction_updating ExpedicaoRule[]
+
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 }
@@ -61,6 +63,25 @@ model Objects {
   unitilizer_id String
   unitilizer Unitilizer @relation(fields: [unitilizer_id], references: [id])
   label String @db.VarChar(100)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model ExpedicaoRule {
+  id String @id @default(uuid())
+
+  cepInicio String 
+  cepFInal String
+
+  position String 
+
+  destination String
+
+  active Boolean @default(true)
+
+  user_id String
+  imported_by User @relation(fields: [user_id], references: [id])
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
