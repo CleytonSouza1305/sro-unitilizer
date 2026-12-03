@@ -712,6 +712,19 @@ class PuppeteerService {
       );
     }
   }
+
+  async importTriagem() {
+    if (!this.isLogged) await this.connectAndLogin();
+
+    const browser = await this.getBrowser();
+    const page = await browser.newPage();
+
+    page.on("console", (msg) => {
+      console.log(`[LOG DO NAVEGADOR]:`, msg.text());
+    });
+
+    
+  }
 }
 
 export const puppeteerService = new PuppeteerService();
